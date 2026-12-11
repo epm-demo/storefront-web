@@ -1,0 +1,52 @@
+.treeList {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-icon-muted);
+  cursor: pointer;
+}
+
+.togglePlaceholder {
+  flex: 0 0 auto;
+  width: 28px;
+}
+
+.rowLink {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: var(--height-tree-row);
+  color: inherit;
+}
+
+.rowLink:hover {
+  color: inherit;
+}
+
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.currentFolder {
+  color: var(--color-text);
+}
+
+.title {
+  margin: 0;
+}
