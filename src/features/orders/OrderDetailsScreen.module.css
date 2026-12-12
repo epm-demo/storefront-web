@@ -1,0 +1,12 @@
+.backLink {
+  align-self: flex-start;
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
+
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
