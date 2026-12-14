@@ -95,7 +95,7 @@ function SummaryItem({ label, children }: { label: string; children: string }) {
 }
 
 function OrderView({ order }: { order: Order }) {
-  const shortId = order.id.slice(0, SHORT_ID_LENGTH)
+  const shortId = order.id.slice(-SHORT_ID_LENGTH)
   return (
     <>
       <div className={styles.titleRow}>

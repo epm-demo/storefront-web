@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 const SHORT_ID_LENGTH = 8
 
 function toShortOrderId(orderId: string): string {
-  return orderId.slice(0, SHORT_ID_LENGTH)
+  return orderId.slice(-SHORT_ID_LENGTH)
 }
 
 interface ShortOrderIdProps {

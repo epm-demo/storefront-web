@@ -12,7 +12,7 @@ export function OrderPlacedScreen() {
   const { state } = useLocation() as { state: unknown }
   if (!isPlacedOrderSnapshot(state)) return <Navigate to="/orders" replace />
 
-  const shortId = state.orderId.slice(0, LEAD_SHORT_ID_LENGTH)
+  const shortId = state.orderId.slice(-LEAD_SHORT_ID_LENGTH)
   return (
     <main className="page-center">
       <div className="card-hero card-confirm">

@@ -38,7 +38,7 @@ describe('OrdersScreen', () => {
     listOrdersMock.mockResolvedValue(page([buildOrder(FIRST_ID)]))
     renderScreen()
 
-    const link = await screen.findByRole('link', { name: '#11111111' })
+    const link = await screen.findByRole('link', { name: '#00000001' })
 
     expect(link).toHaveAttribute('title', FIRST_ID)
     expect(link).toHaveAttribute('href', `/orders/${FIRST_ID}`)
@@ -54,8 +54,8 @@ describe('OrdersScreen', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Load more' }))
 
-    expect(await screen.findByRole('link', { name: '#22222222' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '#11111111' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '#00000002' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '#00000001' })).toBeInTheDocument()
     expect(listOrdersMock).toHaveBeenLastCalledWith('cursor-2')
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument()
   })
@@ -70,7 +70,7 @@ describe('OrdersScreen', () => {
 
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByText("Couldn't load more orders.")).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '#11111111' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '#00000001' })).toBeInTheDocument()
   })
 
   it('should show the empty state when there are no orders', async () => {
@@ -87,6 +87,6 @@ describe('OrdersScreen', () => {
     await screen.findByText("Couldn't load your orders")
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
 
-    expect(await screen.findByRole('link', { name: '#11111111' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '#00000001' })).toBeInTheDocument()
   })
 })

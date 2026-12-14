@@ -59,7 +59,7 @@ describe('OrderDetailsScreen', () => {
     renderScreen()
 
     expect(await screen.findByText(ORDER_ID)).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Order #33333333' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Order #00000003' })).toBeInTheDocument()
   })
 
   it('should render lines and totals when the order loads', async () => {

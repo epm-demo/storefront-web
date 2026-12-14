@@ -93,7 +93,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: messages.cart.placeOrder }))
 
     expect(await screen.findByRole('heading', { name: messages.orderPlaced.title })).toBeInTheDocument()
-    expect(screen.getAllByText('#abcd1234').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('#00000000').length).toBeGreaterThan(0)
     expect(screen.getByRole('link', { name: messages.header.cartEmptyLabel })).toBeInTheDocument()
     expect(localStorage.getItem(CART_STORAGE_KEY)).toBeNull()
     expect(await (orderBody as Request).json()).toMatchObject({

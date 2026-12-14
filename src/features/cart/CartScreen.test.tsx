@@ -113,7 +113,7 @@ describe('CartScreen', () => {
       { productId: 'p1', unitId: 'u1', quantity: '2' },
       { productId: 'p2', unitId: 'u2', quantity: '3' },
     ])
-    expect(screen.getAllByText('#abcd1234').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('#00000000').length).toBeGreaterThan(0)
     expect(screen.getByText(messages.common.linesCount(2))).toBeInTheDocument()
     expect(screen.getByText(messages.orderPlaced.totalLabel('24.50'))).toBeInTheDocument()
     expect(localStorage.getItem(CART_STORAGE_KEY)).toBeNull()
