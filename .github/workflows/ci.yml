@@ -51,6 +51,7 @@ jobs:
     if: needs.terraform-changes.outputs.changed == 'true' && needs.verify.result == 'success'
     needs: [verify, terraform-changes]
     uses: ./.github/workflows/terraform.yml
+    secrets: inherit
     permissions:
       contents: read
       id-token: write
@@ -60,6 +61,7 @@ jobs:
     if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.verify.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.terraform-apply.result) }}
     needs: [verify, terraform-apply]
     uses: ./.github/workflows/deploy.yml
+    secrets: inherit
     with:
       environment: development
     permissions:
