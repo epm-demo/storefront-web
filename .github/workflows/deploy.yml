@@ -1,0 +1,64 @@
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub environment that holds the deployment variables
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Read the site settings from SSM
+        run: |
+          read_parameter() {
+            aws ssm get-parameter --name "$1" --query Parameter.Value --output text
+          }
+          site_url=$(read_parameter /epm-demo/storefront-web/site-url)
+          hosted_ui_domain=$(read_parameter /epm-demo/foundation/cognito/customers/hosted-ui-domain)
+          {
+            echo "BUCKET_NAME=$(read_parameter /epm-demo/storefront-web/bucket-name)"
+            echo "DISTRIBUTION_ID=$(read_parameter /epm-demo/storefront-web/distribution-id)"
+            echo "VITE_OIDC_AUTHORITY=$(read_parameter /epm-demo/foundation/cognito/customers/issuer)"
+            echo "VITE_OIDC_CLIENT_ID=$(read_parameter /epm-demo/storefront-web/web-client-id)"
+            echo "VITE_OIDC_REDIRECT_URI=${site_url}/callback"
+            echo "VITE_OIDC_POST_LOGOUT_REDIRECT_URI=${site_url}/"
+            echo "VITE_OIDC_LOGOUT_URL=https://${hosted_ui_domain}/logout"
+            echo "VITE_OIDC_SCOPES=openid email"
+            echo "VITE_API_BASE_URL=/api"
+          } >> "$GITHUB_ENV"
+      - run: npm run build
+      - run: npm run check:dist
+      - name: Upload the site
+        run: |
+          aws s3 sync dist/ "s3://${BUCKET_NAME}" --delete --exclude index.html \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp dist/index.html "s3://${BUCKET_NAME}/index.html" \
+            --cache-control "no-cache" --content-type "text/html; charset=utf-8"
+      - name: Invalidate the CloudFront cache
+        run: |
+          invalidation_id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" \
+            --paths /index.html --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$invalidation_id"
