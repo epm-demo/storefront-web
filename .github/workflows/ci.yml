@@ -5,11 +5,14 @@ on:
   push:
     branches: [develop]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -21,3 +24,46 @@ jobs:
       - run: npm run check:api
       - run: npm run build
       - run: npm run check:dist
+
+  terraform-changes:
+    name: Detect Terraform changes
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$BEFORE" =~ ^0+$ ]] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null \
+              || ! git diff --quiet "$BEFORE" "$GITHUB_SHA" -- terraform .github/workflows/terraform.yml; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  terraform-apply:
+    name: Apply Terraform
+    if: needs.terraform-changes.outputs.changed == 'true' && needs.verify.result == 'success'
+    needs: [verify, terraform-changes]
+    uses: ./.github/workflows/terraform.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      id-token: write
+
+  deploy-dev:
+    name: Deploy to development
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/develop' && needs.verify.result == 'success' && contains(fromJSON('["success","skipped"]'), needs.terraform-apply.result) }}
+    needs: [verify, terraform-apply]
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
+    with:
+      environment: development
+    permissions:
+      contents: read
+      id-token: write
