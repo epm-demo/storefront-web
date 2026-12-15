@@ -1,33 +1,24 @@
 locals {
   foundation_prefix = "/epm-demo/foundation"
-
-  required_foundation_parameters = [
+  required_foundation_parameters = formatlist("${local.foundation_prefix}/%s", [
     "apigw/api-domain",
     "cognito/customers/pool-id",
-  ]
+  ])
+
+  foundation = zipmap(
+    [for name in data.aws_ssm_parameters_by_path.foundation.names : trimprefix(name, "${local.foundation_prefix}/")],
+    nonsensitive(data.aws_ssm_parameters_by_path.foundation.values),
+  )
 }
 
 data "aws_ssm_parameters_by_path" "foundation" {
   path      = local.foundation_prefix
   recursive = true
-}
 
-locals {
-  foundation = zipmap(
-    [for name in data.aws_ssm_parameters_by_path.foundation.names : trimprefix(name, "${local.foundation_prefix}/")],
-    data.aws_ssm_parameters_by_path.foundation.values,
-  )
-
-  missing_foundation_parameters = [
-    for name in local.required_foundation_parameters : name if !contains(keys(local.foundation), name)
-  ]
-}
-
-resource "terraform_data" "foundation_contract" {
   lifecycle {
-    precondition {
-      condition     = length(local.missing_foundation_parameters) == 0
-      error_message = "Missing foundation SSM parameters: ${join(", ", local.missing_foundation_parameters)}. Apply epm-demo/infra foundation first."
+    postcondition {
+      condition     = length(setsubtract(local.required_foundation_parameters, self.names)) == 0
+      error_message = "Missing foundation SSM parameters: ${join(", ", sort(setsubtract(local.required_foundation_parameters, self.names)))}. Apply epm-demo/infra foundation first."
     }
   }
 }

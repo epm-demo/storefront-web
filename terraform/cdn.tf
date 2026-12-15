@@ -106,5 +106,4 @@ resource "aws_cloudfront_distribution" "web" {
     cloudfront_default_certificate = true
   }
 
-  depends_on = [terraform_data.foundation_contract]
 }
