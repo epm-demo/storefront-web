@@ -1,0 +1,248 @@
+openapi: 3.0.3
+info:
+  title: Notification API
+  version: 1.0.0
+  description: >
+    Per-client notification channel settings and Telegram enrollment. Errors are
+    returned as `application/problem+json`.
+servers:
+  - url: /
+security:
+  - bearerAuth: []
+tags:
+  - name: Settings
+  - name: Telegram
+paths:
+  /types:
+    get:
+      tags: [Settings]
+      operationId: listTypes
+      summary: List the notification types
+      responses:
+        '200':
+          description: Notification types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Option'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /channels:
+    get:
+      tags: [Settings]
+      operationId: listChannels
+      summary: List the channels ready for the caller
+      responses:
+        '200':
+          description: Ready channels
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Option'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /settings:
+    get:
+      tags: [Settings]
+      operationId: getSettings
+      summary: Get the channel of every type
+      responses:
+        '200':
+          description: One item per type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    put:
+      tags: [Settings]
+      operationId: putSettings
+      summary: Set the channel of every type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdate'
+      responses:
+        '200':
+          description: The stored settings
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Settings'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Problem'
+  /telegram:
+    get:
+      tags: [Telegram]
+      operationId: getTelegram
+      summary: Get the Telegram link status
+      responses:
+        '200':
+          description: Telegram status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramStatus'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      tags: [Telegram]
+      operationId: unlinkTelegram
+      summary: Unlink the Telegram chat
+      responses:
+        '204':
+          description: Unlinked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /telegram/enroll:
+    post:
+      tags: [Telegram]
+      operationId: enrollTelegram
+      summary: Get a one-time code to send to the bot
+      responses:
+        '201':
+          description: Enrollment code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TelegramEnrollment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '503':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Unauthorized:
+      description: The bearer token is missing or invalid
+    Forbidden:
+      description: The caller is not a known client
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Problem:
+      description: The request failed
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Option:
+      type: object
+      required: [code, name]
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    SettingsItem:
+      type: object
+      required: [type, channel, preferredChannel, fallback]
+      properties:
+        type:
+          type: string
+        channel:
+          type: string
+        preferredChannel:
+          type: string
+        fallback:
+          type: boolean
+    Settings:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SettingsItem'
+    SettingsUpdateItem:
+      type: object
+      required: [type, channel]
+      properties:
+        type:
+          type: string
+        channel:
+          type: string
+    SettingsUpdate:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SettingsUpdateItem'
+    TelegramStatus:
+      type: object
+      required: [available, linked]
+      properties:
+        available:
+          type: boolean
+        linked:
+          type: boolean
+        botUsername:
+          type: string
+        botLink:
+          type: string
+        chatName:
+          type: string
+        linkedAt:
+          type: string
+          format: date-time
+    TelegramEnrollment:
+      type: object
+      required: [code, expiresAt, botUsername, botLink]
+      properties:
+        code:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        botUsername:
+          type: string
+        botLink:
+          type: string
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri

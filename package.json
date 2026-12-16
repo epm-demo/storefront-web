@@ -11,6 +11,8 @@
     "test": "vitest run",
     "gen:api": "openapi-typescript api/openapi.yaml -o src/api/schema.d.ts",
     "check:api": "openapi-typescript api/openapi.yaml -o src/api/schema.d.ts --check",
+    "gen:api:notification": "openapi-typescript api/notification-openapi.yaml -o src/api/notificationSchema.d.ts",
+    "check:api:notification": "openapi-typescript api/notification-openapi.yaml -o src/api/notificationSchema.d.ts --check",
     "check:dist": "node scripts/check-dist.mjs"
   },
   "dependencies": {

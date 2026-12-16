@@ -35,7 +35,11 @@ resource "aws_cloudfront_function" "api" {
   code    = <<-EOT
     function handler(event) {
       var request = event.request;
-      request.uri = request.uri.replace(/^\/api(\/.*)?$/, '/storefront$1');
+      if (/^\/api\/notification(\/.*)?$/.test(request.uri)) {
+        request.uri = request.uri.replace(/^\/api\/notification(\/.*)?$/, '/notification$1');
+      } else {
+        request.uri = request.uri.replace(/^\/api(\/.*)?$/, '/storefront$1');
+      }
       return request;
     }
   EOT

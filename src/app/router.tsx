@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
 import { CartScreen, OrderPlacedScreen } from '../features/cart'
 import { CatalogScreen, ProductScreen } from '../features/catalog'
+import { NotificationsScreen } from '../features/notifications'
 import { OrderDetailsScreen, OrdersScreen } from '../features/orders'
 import { ReportScreen, ReportSentScreen } from '../features/reports'
 import { AppShell } from './AppShell'
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
           { path: '/orders/:orderId', element: <OrderDetailsScreen /> },
           { path: '/reports', element: <ReportScreen /> },
           { path: '/reports/sent', element: <ReportSentScreen /> },
+          { path: '/notifications', element: <NotificationsScreen /> },
           { path: '*', element: <Navigate to={CATALOG_PATH} replace /> },
         ],
       },
