@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { problemMessage } from '../../api/problem'
 import {
   enrollTelegram,
@@ -9,6 +9,7 @@ import {
 } from '../../api/notificationRequests'
 import { Notice } from '../../components'
 import { messages } from '../../messages'
+import { useAsync } from '../catalog/useAsync'
 
 const POLL_INTERVAL_MS = 5000
 
@@ -21,28 +22,19 @@ function isExpired(enrollment: TelegramEnrollment): boolean {
 }
 
 export function TelegramBlock({ onLinkChanged }: TelegramBlockProps) {
-  const [status, setStatus] = useState<TelegramStatus>()
+  const { state } = useAsync(getTelegram)
+  const [latest, setLatest] = useState<TelegramStatus>()
   const [enrollment, setEnrollment] = useState<TelegramEnrollment>()
   const [failure, setFailure] = useState<string>()
-
-  const refresh = useCallback(async () => {
-    try {
-      setStatus(await getTelegram())
-    } catch (error) {
-      setFailure(problemMessage(error, messages.notifications.telegramLoadFailed))
-    }
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-  }, [refresh])
+  const status = latest ?? (state.status === 'success' ? state.data : undefined)
+  const loadFailure = state.status === 'error' ? problemMessage(state.error, messages.notifications.telegramLoadFailed) : undefined
 
   useEffect(() => {
     if (enrollment === undefined) return
     const timer = setInterval(async () => {
       try {
         const current = await getTelegram()
-        setStatus(current)
+        setLatest(current)
         if (current.linked) {
           setEnrollment(undefined)
           onLinkChanged()
@@ -70,7 +62,7 @@ export function TelegramBlock({ onLinkChanged }: TelegramBlockProps) {
     try {
       await unlinkTelegram()
       setEnrollment(undefined)
-      await refresh()
+      setLatest(await getTelegram())
       onLinkChanged()
     } catch (error) {
       setFailure(problemMessage(error, messages.notifications.unlinkFailed))
@@ -80,7 +72,7 @@ export function TelegramBlock({ onLinkChanged }: TelegramBlockProps) {
   return (
     <section className="card card-form">
       <h2>{messages.notifications.telegramTitle}</h2>
-      {failure && <Notice variant="error">{failure}</Notice>}
+      {(failure ?? loadFailure) && <Notice variant="error">{failure ?? loadFailure}</Notice>}
       {status && !status.available && <p className="text-muted">{messages.notifications.telegramUnavailable}</p>}
       {status?.available && status.linked && (
         <div className="row">
