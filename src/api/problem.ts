@@ -5,6 +5,7 @@ export type Problem = components['schemas']['Problem']
 const HTTP_UNAUTHORIZED = 401
 const HTTP_FORBIDDEN = 403
 const HTTP_NOT_FOUND = 404
+const HTTP_CONFLICT = 409
 
 export class ApiError extends Error {
   readonly status: number
@@ -36,3 +37,4 @@ function hasStatus(error: unknown, status: number): boolean {
 export const isUnauthorized = (error: unknown): boolean => hasStatus(error, HTTP_UNAUTHORIZED)
 export const isForbidden = (error: unknown): boolean => hasStatus(error, HTTP_FORBIDDEN)
 export const isNotFound = (error: unknown): boolean => hasStatus(error, HTTP_NOT_FOUND)
+export const isConflict = (error: unknown): boolean => hasStatus(error, HTTP_CONFLICT)

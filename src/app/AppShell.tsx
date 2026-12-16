@@ -10,6 +10,7 @@ const NAV_ITEMS = [
   { to: '/catalog', activePaths: ['/catalog/*', '/products/*'], label: messages.header.navCatalog },
   { to: '/orders', activePaths: ['/orders/*'], label: messages.header.navOrders },
   { to: '/reports', activePaths: ['/reports/*'], label: messages.header.navReports },
+  { to: '/notifications', activePaths: ['/notifications'], label: messages.header.navNotifications },
 ]
 
 export function AppShell() {

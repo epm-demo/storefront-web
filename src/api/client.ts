@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from 'openapi-fetch'
 import { config } from '../config/config'
+import type { paths as NotificationPaths } from './notificationSchema'
 import type { paths } from './schema'
 import { emitForbidden, emitUnauthorized } from './sessionEvents'
 
@@ -32,10 +33,12 @@ const sessionMiddleware: Middleware = {
   },
 }
 
-export function createApiClient(baseUrl: string, fetchImpl?: typeof fetch) {
-  const client = createClient<paths>({ baseUrl, ...(fetchImpl ? { fetch: fetchImpl } : {}) })
+export function createApiClient<Paths extends object = paths>(baseUrl: string, fetchImpl?: typeof fetch) {
+  const client = createClient<Paths>({ baseUrl, ...(fetchImpl ? { fetch: fetchImpl } : {}) })
   client.use(sessionMiddleware)
   return client
 }
 
 export const apiClient = createApiClient(config.apiBaseUrl)
+
+export const notificationClient = createApiClient<NotificationPaths>(config.notificationApiBaseUrl)
