@@ -4,12 +4,14 @@ import type { components } from './notificationSchema'
 
 type Schemas = components['schemas']
 
-export type NotificationOption = Schemas['Option']
+export type NotificationTypeOption = Schemas['NotificationTypeOption']
+export type ChannelOption = Schemas['ChannelOption']
+export type ChannelCode = Schemas['ChannelCode']
 export type NotificationSettings = Schemas['Settings']
-export type NotificationSettingsItem = Schemas['SettingsItem']
-export type NotificationSettingsUpdateItem = Schemas['SettingsUpdateItem']
-export type TelegramStatus = Schemas['TelegramStatus']
-export type TelegramEnrollment = Schemas['TelegramEnrollment']
+export type NotificationSettingsItem = Schemas['Setting']
+export type NotificationSettingsUpdateItem = Schemas['SettingChoice']
+export type TelegramStatus = Schemas['TelegramState']
+export type TelegramEnrollment = Schemas['Enrollment']
 
 interface ApiResult<T> {
   data?: T
@@ -28,11 +30,11 @@ function unwrap<T>({ data, error, response }: ApiResult<T>): T {
   return data
 }
 
-export async function listTypes(): Promise<NotificationOption[]> {
+export async function listTypes(): Promise<NotificationTypeOption[]> {
   return unwrap(await notificationClient.GET('/types'))
 }
 
-export async function listChannels(): Promise<NotificationOption[]> {
+export async function listChannels(): Promise<ChannelOption[]> {
   return unwrap(await notificationClient.GET('/channels'))
 }
 

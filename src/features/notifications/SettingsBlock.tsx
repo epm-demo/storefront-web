@@ -5,7 +5,9 @@ import {
   listChannels,
   listTypes,
   putSettings,
-  type NotificationOption,
+  type ChannelCode,
+  type ChannelOption,
+  type NotificationTypeOption,
   type NotificationSettings,
 } from '../../api/notificationRequests'
 import { ErrorState, LoadingState, Notice } from '../../components'
@@ -13,8 +15,8 @@ import { messages } from '../../messages'
 import { useAsync } from '../catalog/useAsync'
 
 interface SettingsData {
-  types: NotificationOption[]
-  channels: NotificationOption[]
+  types: NotificationTypeOption[]
+  channels: ChannelOption[]
   settings: NotificationSettings
 }
 
@@ -45,7 +47,7 @@ export function SettingsBlock() {
   const { types, channels } = state.data
   const settings = saved ?? state.data.settings
 
-  const save = async (channelOf: (type: string, current: string) => string) => {
+  const save = async (channelOf: (type: string, current: ChannelCode) => ChannelCode) => {
     setSaving(true)
     setFailure(undefined)
     try {
@@ -63,12 +65,12 @@ export function SettingsBlock() {
   }
 
   const changeAll = (event: ChangeEvent<HTMLSelectElement>) => {
-    const channel = event.target.value
-    if (channel !== '') void save(() => channel)
+    const channel = event.target.value as ChannelCode
+    if (event.target.value !== '') void save(() => channel)
   }
 
   const changeOne = (type: string) => (event: ChangeEvent<HTMLSelectElement>) => {
-    const channel = event.target.value
+    const channel = event.target.value as ChannelCode
     void save((itemType, current) => (itemType === type ? channel : current))
   }
 

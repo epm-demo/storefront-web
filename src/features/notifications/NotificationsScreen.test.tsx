@@ -9,14 +9,14 @@ vi.mock('../../api/notificationRequests')
 
 const api = vi.mocked(requests)
 
-const TYPES = [
+const TYPES: requests.NotificationTypeOption[] = [
   { code: 'ORDER_ACCEPTED', name: 'Order accepted' },
   { code: 'ORDER_REJECTED', name: 'Order rejected' },
 ]
-const EMAIL = { code: 'EMAIL', name: 'Email' }
-const TELEGRAM = { code: 'TELEGRAM', name: 'Telegram' }
+const EMAIL: requests.ChannelOption = { code: 'EMAIL', name: 'Email' }
+const TELEGRAM: requests.ChannelOption = { code: 'TELEGRAM', name: 'Telegram' }
 
-const settings = (channel: string, fallback = false) => ({
+const settings = (channel: requests.ChannelCode, fallback = false): requests.NotificationSettings => ({
   items: TYPES.map((type) => ({ type: type.code, channel, preferredChannel: channel, fallback })),
 })
 

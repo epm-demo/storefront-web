@@ -12,7 +12,7 @@ export interface paths {
             cookie?: never;
         };
         /** List the notification types */
-        get: operations["listTypes"];
+        get: operations["listNotificationTypes"];
         put?: never;
         post?: never;
         delete?: never;
@@ -28,7 +28,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List the channels ready for the caller */
+        /**
+         * List the channels ready for the caller
+         * @description EMAIL is always ready. TELEGRAM is listed only while the bot is active and the caller's chat is linked and not blocked.
+         */
         get: operations["listChannels"];
         put?: never;
         post?: never;
@@ -45,10 +48,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the channel of every type */
+        /**
+         * Get the caller's channel per notification type
+         * @description One item per type. `channel` is the channel a notification of that type is delivered by now. `preferredChannel` is the stored choice; when it is not ready, `fallback` is true and `channel` is EMAIL.
+         */
         get: operations["getSettings"];
-        /** Set the channel of every type */
-        put: operations["putSettings"];
+        /**
+         * Replace the caller's channel per notification type
+         * @description The body names every type exactly once. A channel that is not ready for the caller is rejected with 409 and nothing is stored.
+         */
+        put: operations["updateSettings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -63,11 +72,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get the Telegram link status */
+        /** Get the Telegram state for the caller */
         get: operations["getTelegram"];
         put?: never;
         post?: never;
-        /** Unlink the Telegram chat */
+        /**
+         * Unlink the caller's Telegram chat
+         * @description Stored settings stay as they are; Telegram types fall back to email.
+         */
         delete: operations["unlinkTelegram"];
         options?: never;
         head?: never;
@@ -83,7 +95,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Get a one-time code to send to the bot */
+        /**
+         * Get a one-time code to link a Telegram chat
+         * @description Returns a short code that links the chat it is sent from to the caller. The code works once and expires; a new code replaces the previous one.
+         */
         post: operations["enrollTelegram"];
         delete?: never;
         options?: never;
@@ -95,40 +110,64 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Option: {
-            code: string;
+        /** @enum {string} */
+        NotificationType: "ORDER_ACCEPTED" | "ORDER_REJECTED" | "REPORT_READY";
+        /** @enum {string} */
+        ChannelCode: "EMAIL" | "TELEGRAM";
+        NotificationTypeOption: {
+            code: components["schemas"]["NotificationType"];
             name: string;
         };
-        SettingsItem: {
-            type: string;
-            channel: string;
-            preferredChannel: string;
+        ChannelOption: {
+            code: components["schemas"]["ChannelCode"];
+            name: string;
+        };
+        Setting: {
+            type: components["schemas"]["NotificationType"];
+            channel: components["schemas"]["ChannelCode"];
+            preferredChannel: components["schemas"]["ChannelCode"];
             fallback: boolean;
         };
         Settings: {
-            items: components["schemas"]["SettingsItem"][];
+            items: components["schemas"]["Setting"][];
         };
-        SettingsUpdateItem: {
-            type: string;
-            channel: string;
+        SettingChoice: {
+            type: components["schemas"]["NotificationType"];
+            channel: components["schemas"]["ChannelCode"];
         };
         SettingsUpdate: {
-            items: components["schemas"]["SettingsUpdateItem"][];
+            items: components["schemas"]["SettingChoice"][];
         };
-        TelegramStatus: {
+        TelegramState: {
+            /** @description The bot is active */
             available: boolean;
+            /** @description The caller's chat is linked and not blocked */
             linked: boolean;
+            /** @description Present while the bot is active */
             botUsername?: string;
+            /**
+             * Format: uri
+             * @description The bot's t.me link, present while the bot is active
+             */
             botLink?: string;
+            /** @description Present while a chat is linked */
             chatName?: string;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Present while a chat is linked
+             */
             linkedAt?: string;
         };
-        TelegramEnrollment: {
+        Enrollment: {
+            /** @example ABCD-EFGH */
             code: string;
             /** Format: date-time */
             expiresAt: string;
             botUsername: string;
+            /**
+             * Format: uri
+             * @description Opens the bot with the code prefilled as /start
+             */
             botLink: string;
         };
         Problem: {
@@ -142,6 +181,15 @@ export interface components {
         };
     };
     responses: {
+        /** @description The request is malformed or fails validation */
+        BadRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description The bearer token is missing or invalid */
         Unauthorized: {
             headers: {
@@ -149,7 +197,7 @@ export interface components {
             };
             content?: never;
         };
-        /** @description The caller is not a known client */
+        /** @description The token's subject is linked to no client, or to more than one */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -158,8 +206,17 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description The request failed */
-        Problem: {
+        /** @description A named channel is not ready for the caller */
+        Conflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Telegram is not available right now */
+        ServiceUnavailable: {
             headers: {
                 [name: string]: unknown;
             };
@@ -175,7 +232,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    listTypes: {
+    listNotificationTypes: {
         parameters: {
             query?: never;
             header?: never;
@@ -184,13 +241,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Notification types */
+            /** @description Every notification type with its display name */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Option"][];
+                    "application/json": components["schemas"]["NotificationTypeOption"][];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -206,13 +263,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Ready channels */
+            /** @description The channels the caller can choose */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Option"][];
+                    "application/json": components["schemas"]["ChannelOption"][];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -228,7 +285,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description One item per type */
+            /** @description The caller's settings */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -241,7 +298,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
-    putSettings: {
+    updateSettings: {
         parameters: {
             query?: never;
             header?: never;
@@ -263,10 +320,10 @@ export interface operations {
                     "application/json": components["schemas"]["Settings"];
                 };
             };
-            400: components["responses"]["Problem"];
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            409: components["responses"]["Problem"];
+            409: components["responses"]["Conflict"];
         };
     };
     getTelegram: {
@@ -278,13 +335,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Telegram status */
+            /** @description Whether the bot is available and whether the caller's chat is linked */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TelegramStatus"];
+                    "application/json": components["schemas"]["TelegramState"];
                 };
             };
             401: components["responses"]["Unauthorized"];
@@ -300,7 +357,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Unlinked */
+            /** @description The chat is unlinked, or none was linked */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -320,18 +377,18 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Enrollment code */
+            /** @description A new enrollment code */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TelegramEnrollment"];
+                    "application/json": components["schemas"]["Enrollment"];
                 };
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            503: components["responses"]["Problem"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
 }
