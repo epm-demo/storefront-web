@@ -1,5 +1,11 @@
 locals {
   site_url = "https://${aws_cloudfront_distribution.web.domain_name}"
+
+  # Postman "Authorize using browser" (desktop) and the Postman web app return the code here.
+  postman_callback_urls = [
+    "https://oauth.pstmn.io/v1/callback",
+    "https://oauth.pstmn.io/v1/browser-callback",
+  ]
 }
 
 resource "aws_cognito_user_pool_client" "web" {
@@ -11,7 +17,7 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_flows                  = ["code"]
   allowed_oauth_scopes                 = ["openid", "email"]
   supported_identity_providers         = ["COGNITO"]
-  callback_urls                        = ["${local.site_url}/callback", "${var.local_dev_origin}/callback"]
+  callback_urls                        = concat(["${local.site_url}/callback", "${var.local_dev_origin}/callback"], local.postman_callback_urls)
   logout_urls                          = ["${local.site_url}/", "${var.local_dev_origin}/"]
   prevent_user_existence_errors        = "ENABLED"
 
